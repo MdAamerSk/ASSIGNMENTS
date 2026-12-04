@@ -50,3 +50,48 @@ export async function createProduct(req, res) {
         });
     }
 }
+
+export async function getProducts(req, res) {
+    try {
+        const rawPage = Number.parseInt(req.query.page, 10);
+        const rawLimit = Number.parseInt(req.query.limit, 10);
+
+        const page = Number.isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
+        const limit = Number.isNaN(rawLimit) || rawLimit < 1 ? 10 : Math.min(rawLimit, 100);
+        const skip = (page - 1) * limit;
+
+        const [products, totalProducts] = await Promise.all([
+            productModel
+                .find()
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .populate("createdBy", "name email")
+                .lean(),
+            productModel.countDocuments()
+        ]);
+
+        const totalPages = Math.ceil(totalProducts / limit);
+
+        return res.status(200).json({
+            message: "Products fetched successfully",
+            data: {
+                products,
+                pagination: {
+                    totalProducts,
+                    totalPages,
+                    currentPage: page,
+                    limit,
+                    hasNextPage: page < totalPages,
+                    hasPrevPage: page > 1 && totalPages > 0
+                }
+            }
+        });
+    } catch (error) {
+        console.error("Get products error:", error);
+        return res.status(500).json({
+            message: "Internal server error",
+            error: error.message
+        });
+    }
+}

@@ -1,4 +1,16 @@
-import { body, validationResult } from "express-validator";
+import { body, query, validationResult } from "express-validator";
+
+const handleValidationErrors = (req, res, next) => {
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+        return res.status(400).json({
+            message: "Validation failed",
+            errors: errors.array()
+        });
+    }
+    next();
+};
 
 export const createProductValidator = [
     body("name")
@@ -38,15 +50,17 @@ export const createProductValidator = [
         .trim()
         .notEmpty().withMessage("Image URL cannot be empty"),
 
-    (req, res, next) => {
-        const errors = validationResult(req);
+    handleValidationErrors
+];
 
-        if (!errors.isEmpty()) {
-            return res.status(400).json({
-                message: "Validation failed",
-                errors: errors.array()
-            });
-        }
-        next();
-    }
+export const getProductsValidator = [
+    query("page")
+        .optional()
+        .isInt({ min: 1 }).withMessage("Page must be a positive integer"),
+
+    query("limit")
+        .optional()
+        .isInt({ min: 1, max: 100 }).withMessage("Limit must be an integer between 1 and 100"),
+
+    handleValidationErrors
 ];
