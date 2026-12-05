@@ -1,4 +1,4 @@
-import { body, query, validationResult } from "express-validator";
+import { body, param, query, validationResult } from "express-validator";
 
 const handleValidationErrors = (req, res, next) => {
     const errors = validationResult(req);
@@ -61,6 +61,14 @@ export const getProductsValidator = [
     query("limit")
         .optional()
         .isInt({ min: 1, max: 100 }).withMessage("Limit must be an integer between 1 and 100"),
+
+    handleValidationErrors
+];
+
+export const getProductByIdValidator = [
+    param("id")
+        .trim()
+        .isMongoId().withMessage("Invalid product ID"),
 
     handleValidationErrors
 ];
