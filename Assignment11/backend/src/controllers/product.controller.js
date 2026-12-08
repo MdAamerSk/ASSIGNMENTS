@@ -131,3 +131,76 @@ export async function getProductById(req, res) {
         });
     }
 }
+
+const UPDATABLE_PRODUCT_FIELDS = ["name", "description", "price", "category", "stock", "images"];
+
+export async function updateProduct(req, res) {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({
+                message: "Unauthorized: user identity missing"
+            });
+        }
+
+        const { id } = req.params;
+        const updates = {};
+
+        for (const field of UPDATABLE_PRODUCT_FIELDS) {
+            if (req.body?.[field] !== undefined) {
+                updates[field] = req.body[field];
+            }
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                message: "At least one valid product field must be provided for update"
+            });
+        }
+
+        const product = await productModel
+            .findByIdAndUpdate(
+                id,
+                { $set: updates },
+                {
+                    returnDocument: "after",
+                    runValidators: true
+                }
+            )
+            .populate("createdBy", "name email")
+            .lean();
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Product updated successfully",
+            data: {
+                product
+            }
+        });
+    } catch (error) {
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                message: "Validation failed",
+                error: error.message
+            });
+        }
+
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                message: "Invalid product ID"
+            });
+        }
+
+        console.error("Update product error:", error);
+        return res.status(500).json({
+            message: "Internal server error",
+            error: error.message
+        });
+    }
+}
