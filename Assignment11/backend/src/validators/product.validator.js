@@ -65,20 +65,24 @@ export const getProductsValidator = [
     handleValidationErrors
 ];
 
-export const getProductByIdValidator = [
+const productIdRule = () =>
     param("id")
         .trim()
-        .isMongoId().withMessage("Invalid product ID"),
+        .isMongoId().withMessage("Invalid product ID");
 
+const productIdParamValidator = [
+    productIdRule(),
     handleValidationErrors
 ];
+
+export const getProductByIdValidator = productIdParamValidator;
+
+export const deleteProductValidator = productIdParamValidator;
 
 const UPDATABLE_PRODUCT_FIELDS = ["name", "description", "price", "category", "stock", "images"];
 
 export const updateProductValidator = [
-    param("id")
-        .trim()
-        .isMongoId().withMessage("Invalid product ID"),
+    productIdRule(),
 
     body().custom((value) => {
         if (!value || typeof value !== "object" || Array.isArray(value)) {
