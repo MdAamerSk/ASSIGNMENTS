@@ -1,26 +1,33 @@
 import type {
+  AuthErrorResponse,
   BackendValidationItem,
-  RegisterErrorResponse,
+  LoginFieldErrors,
+  LoginPayload,
+  LoginSuccessResponse,
   RegisterFieldErrors,
   RegisterPayload,
   RegisterSuccessResponse,
 } from "../types/auth.types";
 
-const ALLOWED_FIELDS = new Set([
+const REGISTER_ALLOWED_FIELDS = new Set<string>([
   "name",
   "email",
   "password",
   "confirmPassword",
 ]);
 
-export class AuthServiceError extends Error {
+const LOGIN_ALLOWED_FIELDS = new Set<string>(["email", "password"]);
+
+export class AuthServiceError<
+  TFieldErrors extends Record<string, string | undefined> = RegisterFieldErrors,
+> extends Error {
   readonly status: number;
-  readonly fieldErrors: RegisterFieldErrors;
+  readonly fieldErrors: TFieldErrors;
 
   constructor(
     message: string,
     status: number,
-    fieldErrors: RegisterFieldErrors = {}
+    fieldErrors: TFieldErrors = {} as TFieldErrors
   ) {
     super(message);
     this.name = "AuthServiceError";
@@ -29,27 +36,32 @@ export class AuthServiceError extends Error {
   }
 }
 
-function mapValidationErrors(
-  items?: BackendValidationItem[]
-): RegisterFieldErrors {
-  if (!Array.isArray(items)) return {};
+function mapValidationErrors<TFieldErrors extends Record<string, string | undefined>>(
+  items: BackendValidationItem[] | undefined,
+  allowedFields: Set<string>
+): TFieldErrors {
+  if (!Array.isArray(items)) return {} as TFieldErrors;
 
-  return items.reduce<RegisterFieldErrors>((acc, item) => {
+  return items.reduce<TFieldErrors>((acc, item) => {
     const field = item.path ?? item.param;
-    if (field && ALLOWED_FIELDS.has(field) && !acc[field as keyof RegisterFieldErrors]) {
-      acc[field as keyof RegisterFieldErrors] = item.msg;
+    if (field && allowedFields.has(field) && !acc[field]) {
+      (acc as Record<string, string | undefined>)[field] = item.msg;
     }
     return acc;
-  }, {});
+  }, {} as TFieldErrors);
 }
 
-/**
- * Submits user registration through the Next.js BFF route handler.
- */
-export async function registerUser(
-  payload: RegisterPayload
-): Promise<RegisterSuccessResponse> {
-  const response = await fetch("/api/auth/register", {
+async function postAuth<
+  TPayload,
+  TSuccess,
+  TFieldErrors extends Record<string, string | undefined>,
+>(
+  endpoint: string,
+  payload: TPayload,
+  allowedFields: Set<string>,
+  resolveErrorMessage: (status: number, body: AuthErrorResponse) => string
+): Promise<TSuccess> {
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -59,19 +71,57 @@ export async function registerUser(
   });
 
   const data = (await response.json().catch(() => ({}))) as
-    | RegisterSuccessResponse
-    | RegisterErrorResponse;
+    | TSuccess
+    | AuthErrorResponse;
 
   if (!response.ok) {
-    const errorBody = data as RegisterErrorResponse;
-    const fieldErrors = mapValidationErrors(errorBody.errors);
-    const message =
-      response.status === 409
-        ? "An account with this email already exists. Try signing in instead."
-        : errorBody.message || "Unable to create your account right now.";
+    const errorBody = data as AuthErrorResponse;
+    const fieldErrors = mapValidationErrors<TFieldErrors>(
+      errorBody.errors,
+      allowedFields
+    );
+    const message = resolveErrorMessage(response.status, errorBody);
 
-    throw new AuthServiceError(message, response.status, fieldErrors);
+    throw new AuthServiceError<TFieldErrors>(
+      message,
+      response.status,
+      fieldErrors
+    );
   }
 
-  return data as RegisterSuccessResponse;
+  return data as TSuccess;
+}
+
+/**
+ * Submits user registration through the Next.js BFF route handler.
+ */
+export async function registerUser(
+  payload: RegisterPayload
+): Promise<RegisterSuccessResponse> {
+  return postAuth<RegisterPayload, RegisterSuccessResponse, RegisterFieldErrors>(
+    "/api/auth/register",
+    payload,
+    REGISTER_ALLOWED_FIELDS,
+    (status, body) =>
+      status === 409
+        ? "An account with this email already exists. Try signing in instead."
+        : body.message || "Unable to create your account right now."
+  );
+}
+
+/**
+ * Submits user sign-in credentials through the Next.js BFF route handler.
+ */
+export async function loginUser(
+  payload: LoginPayload
+): Promise<LoginSuccessResponse> {
+  return postAuth<LoginPayload, LoginSuccessResponse, LoginFieldErrors>(
+    "/api/auth/login",
+    payload,
+    LOGIN_ALLOWED_FIELDS,
+    (status, body) =>
+      status === 401
+        ? "Invalid email or password. Please check your credentials and try again."
+        : body.message || "Unable to sign in right now."
+  );
 }

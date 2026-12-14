@@ -28,15 +28,36 @@ export interface BackendValidationItem {
   param?: string;
 }
 
-export interface RegisterErrorResponse {
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface LoginFormValues extends LoginPayload {
+  rememberEmail: boolean;
+}
+
+export interface LoginSuccessResponse {
+  message: string;
+  data: {
+    user: AuthUser;
+    accessToken: string;
+  };
+}
+
+export interface AuthErrorResponse {
   message: string;
   errors?: BackendValidationItem[];
   error?: string;
 }
 
+export type RegisterErrorResponse = AuthErrorResponse;
+
 export type RegisterFieldErrors = Partial<
   Record<keyof RegisterFormValues, string>
 >;
+
+export type LoginFieldErrors = Partial<Record<keyof LoginFormValues, string>>;
 
 export interface PasswordCheck {
   id: "length" | "uppercase" | "lowercase" | "number" | "special";
@@ -44,8 +65,11 @@ export interface PasswordCheck {
   met: boolean;
 }
 
-export interface RegisterServerContext {
+export interface AuthServerContext {
   appName: string;
   hasRefreshCookie: boolean;
   renderedAt: string;
 }
+
+export type RegisterServerContext = AuthServerContext;
+export type LoginServerContext = AuthServerContext;
