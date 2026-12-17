@@ -11,7 +11,6 @@ import {
   Mail,
   RotateCcw,
   ShieldCheck,
-  UserPlus,
 } from "lucide-react";
 import { Alert, Button, Card, Input } from "@/shared/components/ui";
 import { useLogin } from "../hooks/useLogin";
@@ -98,11 +97,11 @@ export function LoginForm({ context }: LoginFormProps) {
               <span>Sign in with another account</span>
             </Button>
             <Link
-              href="/register"
+              href="/products"
               className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
             >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              <span>Create new account</span>
+              <span>Browse products</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -212,6 +211,13 @@ export function LoginForm({ context }: LoginFormProps) {
               className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
             >
               Create account
+            </Link>
+            {" · "}
+            <Link
+              href="/products"
+              className="font-semibold text-slate-700 hover:text-indigo-700 hover:underline"
+            >
+              View products
             </Link>
           </p>
 

@@ -297,6 +297,13 @@ export function RegisterForm({ context }: RegisterFormProps) {
             >
               Sign in
             </Link>
+            {" · "}
+            <Link
+              href="/products"
+              className="font-semibold text-slate-700 hover:text-indigo-700 hover:underline"
+            >
+              View products
+            </Link>
           </p>
 
           <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
